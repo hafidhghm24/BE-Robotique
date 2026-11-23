@@ -23,6 +23,8 @@ import control
 import affiche
 #import modeles
   
+##############################################################
+
 #############LANCEMENT PYBULLET et INITIALISATION du robot et environnement ############
 # paramètres pour Pybullet
 # the step time
@@ -76,7 +78,7 @@ nja= nj -3
 control_joints = list(range(0, nja))   
 print("Robot controlable joint",control_joints)
 print("nbr de moteur=",len(control_joints))
-# On définit le coprs (correspondant au repère de l'OT
+# On définit le corps (correspondant au repère de l'OT
 ee_index = control_joints[-1]+1
 print("EE= ",ee_index)
 ###########################################################
@@ -118,8 +120,8 @@ def simulation_thread():
 sim_thread = threading.Thread(target=simulation_thread)
 sim_thread.daemon = True
 sim_thread.start()
-#affiche.draw_coordinate_frame([0,0,0], [0,0,0,1], length=1.0)
-affiche.create_coordinate_frame()
+affiche.draw_coordinate_frame([0,0,0], [0,0,0,1], length=1.0)
+
 #########################################################
 print("Simulation lancée en arrière-plan !")
 #################################################################
@@ -127,44 +129,7 @@ print("Simulation lancée en arrière-plan !")
 #M ultibody constitué de 3 fléches r,v,b
 # il n'y à pas de test de collision pour ces 3 corps avec les objets
 #
-flange_index = ee_index
-length = 0.1   
-radius = 0.003 
-
-# 1. Récupération de l'état initial
-link_state = p.getLinkState(robot, flange_index, computeForwardKinematics=1)
-link_pos = link_state[4]
-link_ori = link_state[5]
-
-# 2. Création des formes visuelles
-ori_x = p.getQuaternionFromEuler([0, math.pi / 2, 0])
-vis_x = p.createVisualShape(p.GEOM_CYLINDER, radius=radius, length=length, rgbaColor=[1, 0, 0, 1], 
-                            visualFramePosition=[length / 2, 0, 0], visualFrameOrientation=ori_x)
-
-ori_y = p.getQuaternionFromEuler([-math.pi / 2, 0, 0])
-vis_y = p.createVisualShape(p.GEOM_CYLINDER, radius=radius, length=length, rgbaColor=[0, 1, 0, 1], 
-                            visualFramePosition=[0, length / 2, 0], visualFrameOrientation=ori_y)
-
-vis_z = p.createVisualShape(p.GEOM_CYLINDER, radius=radius, length=length, rgbaColor=[0, 0, 1, 1], 
-                            visualFramePosition=[0, 0, length / 2])
-
-# 3. Création des corps (sans contraintes de force)
-id_x = p.createMultiBody(baseMass=0, baseVisualShapeIndex=vis_x, baseCollisionShapeIndex=-1, basePosition=link_pos, baseOrientation=link_ori)
-id_y = p.createMultiBody(baseMass=0, baseVisualShapeIndex=vis_y, baseCollisionShapeIndex=-1, basePosition=link_pos, baseOrientation=link_ori)
-id_z = p.createMultiBody(baseMass=0, baseVisualShapeIndex=vis_z, baseCollisionShapeIndex=-1, basePosition=link_pos, baseOrientation=link_ori)
-##############################################################"
-# ==========================================
-# MISE A JOUR AFFICHAGE REPERE
-# ==========================================
-# À chaque fois que le robot bouge, il faut synchroniser la position des axes visuels du repère:
-def update_repere_outil(robot, flange_index, id_x, id_y, id_z):
-    state = p.getLinkState(robot, flange_index, computeForwardKinematics=1)
-    pos = state[4]
-    ori = state[5]
-    
-    p.resetBasePositionAndOrientation(id_x, pos, ori)
-    p.resetBasePositionAndOrientation(id_y, pos, ori)
-    p.resetBasePositionAndOrientation(id_z, pos, ori)###############################
+id_x, id_y, id_z = affiche.creation_repere(robot, ee_index)
 
 ############################################################################################
 ################ PROGRAMME DE TEST DU MGD avec CORRESPONDANCE q_modèle et q_tx
@@ -192,7 +157,7 @@ try:
 #            print("EE=",ee_state)
             actual_pos = ee_state[0] # Coordonnées [x, y, z] mondiales
             
-            update_repere_outil(robot, flange_index, id_x, id_y, id_z)
+            affiche.update_repere_outil(robot, ee_index, id_x, id_y, id_z)
  
 
    
@@ -203,7 +168,8 @@ try:
 except KeyboardInterrupt:
     pass
 #
-#current_joints # Conversion TX60l => modèle
+#current_jointsituation, vel_sit= control.get_ee_state(robot, ee_index+1)
+#print("Situation=", situation)s # Conversion TX60l => modèle
 #####################################################
 # A FAIRE: calcul du MGD qui correspond ici à T06
 
@@ -215,8 +181,7 @@ orn = ee_state[1]  # Orientation (quaternion [x, y, z, w])
 print("Pos ee_index=",pos)
 print("Ori=", orn)
   
-situation, vel_sit= control.get_ee_state(robot, ee_index+1)
-print("Situation=", situation)
+
 ma= np.array(p.getMatrixFromQuaternion(orn))
 #print(type(ma))
 pp= np.array([pos[0],pos[1],pos[2]])

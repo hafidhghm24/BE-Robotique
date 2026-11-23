@@ -19,15 +19,17 @@ A_MAX = .10   # m/s^2
 TARGET_FORCE = -10.0  # Force vers le bas en Newtons
 DT = 1./240.
 
-###################
+######################################################
+# Fonction pour récupèrer la position et la vitesse actuelle de l'OT (ee: end effector)
+#
 def get_ee_state(robotId, ee_index):
-    """Récupère la position et la vitesse actuelle de l'effecteur"""
     state = p.getLinkState(robotId, ee_index, computeLinkVelocity=1)
     pos = np.array(state[0])
     vel = np.array(state[6])
     return pos, vel
 ######################################################
-# function to joint position, velocity and torque feedback
+#  Fonction pour récupèrer la configuration q, sa vitesse da/dt ainsi que les couples articulaires
+#
 def getJointStates(robId, controllable_joints):
     joint_states = p.getJointStates(robId, controllable_joints)
     joint_positions = [state[0] for state in joint_states]
@@ -35,7 +37,7 @@ def getJointStates(robId, controllable_joints):
     joint_torques = [state[3] for state in joint_states]
     return joint_positions, joint_velocities, joint_torques
 ######################################################################
-    # function for setting joint positions of robot
+#  Fonction pour faire un contrôle articulaire (joint) en position
 def setJointPosition(robId, position, controllable_joints,kp=1.1, kv=1.0):
 #    print('Joint position controller',controllable_joints )
     zero_vec = [0.0] * len(controllable_joints)
@@ -50,23 +52,17 @@ def setJointPosition(robId, position, controllable_joints,kp=1.1, kv=1.0):
         p.stepSimulation()
         time.sleep(0.001)
 #####################################################################
-        
+# Fonction pour comparer deux configurations angulaires (en radians).
+#
+# Retourne True si toutes les articulations sont égales à 'eps' près,
+#           False sinon
+#
 def check_joint_equality(q1, q2, eps):
-    """
-    Compare deux configurations angulaires (en radians).
-    
-    Retourne True si toutes les articulations sont égales à 'eps' près,
-    False sinon.
-    """
-    # 1. Conversion en tableaux numpy pour faciliter les calculs vectoriels
+
     q1_arr = np.array(q1)
     q2_arr = np.array(q2)
     
-    # 2. Gestion de la périodicité des angles (Optionnel mais recommandé)
-    # Calcule l'écart le plus court sur un cercle (évite l'erreur entre -pi et pi)
     diff = (q1_arr - q2_arr + np.pi) % (2 * np.pi) - np.pi
-    
-    # 3. Vérification si la valeur absolue de chaque écart est inférieure à eps
     return np.all(np.abs(diff) < eps)
 ######################################################################
 def Position(robId, position, controllable_joints):
@@ -94,27 +90,14 @@ def Position(robId, position, controllable_joints):
         tfin = check_joint_equality(current_q[0], position, EPSILON)
         time.sleep(1./1000)
         
-    # function to solve forward kinematics
-    
+#####################################################################
+# Fonction pour calculer le MGD avec Pybullet (à comparer avec vote MGD)
+#
 def solveForwardPositonKinematics(robId, joint_pos,end_eff_index):
-    print('Forward position kinematics')
-
     # get end-effector link state
     eeState = p.getLinkState(robId, end_eff_index)
     link_trn, link_rot, com_trn, com_rot, frame_pos, frame_rot = eeState
     eePose = list(link_trn) + list(p.getEulerFromQuaternion(link_rot))
     print('End-effector pose:', eePose)
     return eePose        
-
-### --- Préparation de la simulation ---
-##Joints= np.array([0,np.pi/2,0,0,0,0])
-##print("Joints=",Joints)
-##time.sleep(1)
-##print("Début de la simulation...")
-###Joints= (-0.5001122022580431, 0.18830963578931062, 1.9054375269956523, -0.006859374789463249, 0.3318314108431607, 0.0)
-##Position(robotId, Joints,controllable_joints)
-##angles= getJointStates(robotId)
-##print("Angles=",angles)
-##ot= solveForwardPositonKinematics(robotId, Joints,ee_index)
-##print("OT=",ot)
 
