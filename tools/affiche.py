@@ -8,26 +8,7 @@ Created on Wed Nov  5 11:24:20 2025
 import matplotlib.pyplot as plt
 import pybullet as p
 import numpy as np
-#############################################################################
-# Affichage d'une courbe 2D d'abscisse t et d'ordonnée d(t)
-#INPUT:
-#    numfig: numéro de la figure (entier)
-#    nom: chaîne de caractèreS qui correspond à la fonction à afficher
-#    t: valeurs discrètes du temps  en abscisse
-#    d: valeurs discrètes de la fonction s en ordonnée 
-#    coul: couleur de la courbe (exemple "r" pour rouge)
-#
-#    ATTENTION: il faut que les dimensions de d et t soient identiques
-#############################################################################  
-def affiche_courbe2D(numfig,nom,t,d,coul):
-    plt.figure(numfig)
-    plt.axis([.0,  np.max(t), 0, 1.2* np.max(d)])
-    plt.plot(t, d,"-", label="ligne -",color=coul)
-    plt.xlabel('Temps (s)')
-    plt.ylabel('Valeur de ' + nom)
-    plt.title('Affichage de la courbe ' + nom)
-    plt.show(block=False) # affiche la figure a l'ecran
-################################
+import math
 
 #############################################
 def afficheloi_mvt(s,ds,dds,temps,tc):
@@ -97,9 +78,56 @@ def plot3figures(time,f,g,h) :
     plt.plot(time, h)
     plt.ylabel(r'$z$')
     plt.xlabel('Time [s]')
-    return  
+    return
+##########################################################################
+# Création d'un repère visuel qu'on attache à ee_index
+# Multibody constitué de 3 fléches r,v,b
+# il n'y a pas de test de collision pour ces 3 corps avec les objets
+# INPUT: Id du robot, corps du repère
+def creation_repere(robot, ee_index):
+    flange_index = ee_index
+    length = 0.1   
+    radius = 0.003 
+
+    # Récupération de l'état initial
+    link_state = p.getLinkState(robot, flange_index, computeForwardKinematics=1)
+    link_pos = link_state[4]
+    link_ori = link_state[5]
+
+    # Création des formes visuelles
+    ori_x = p.getQuaternionFromEuler([0, math.pi / 2, 0])
+    vis_x = p.createVisualShape(p.GEOM_CYLINDER, radius=radius, length=length, rgbaColor=[1, 0, 0, 1], 
+                                                            visualFramePosition=[length / 2, 0, 0], visualFrameOrientation=ori_x)
+
+    ori_y = p.getQuaternionFromEuler([-math.pi / 2, 0, 0])
+    vis_y = p.createVisualShape(p.GEOM_CYLINDER, radius=radius, length=length, rgbaColor=[0, 1, 0, 1], 
+                                                            visualFramePosition=[0, length / 2, 0], visualFrameOrientation=ori_y)
+
+    vis_z = p.createVisualShape(p.GEOM_CYLINDER, radius=radius, length=length, rgbaColor=[0, 0, 1, 1], 
+                                                            visualFramePosition=[0, 0, length / 2])
+
+    # Création des corps (sans contraintes de force)
+    id_x = p.createMultiBody(baseMass=0, baseVisualShapeIndex=vis_x, baseCollisionShapeIndex=-1, basePosition=link_pos, baseOrientation=link_ori)
+    id_y = p.createMultiBody(baseMass=0, baseVisualShapeIndex=vis_y, baseCollisionShapeIndex=-1, basePosition=link_pos, baseOrientation=link_ori)
+    id_z = p.createMultiBody(baseMass=0, baseVisualShapeIndex=vis_z, baseCollisionShapeIndex=-1, basePosition=link_pos, baseOrientation=link_ori)
+    return id_x, id_y, id_z
+# ==========================================
+# MISE A JOUR AFFICHAGE DU REPERE CREE PAR creation_repere
+# ==========================================
+# À chaque fois que le robot bouge, il faut synchroniser la position des axes visuels du repère:
+def update_repere_outil(robot, flange_index, id_x, id_y, id_z):
+    state = p.getLinkState(robot, flange_index, computeForwardKinematics=1)
+    pos = state[4]
+    ori = state[5]
+    
+    p.resetBasePositionAndOrientation(id_x, pos, ori)
+    p.resetBasePositionAndOrientation(id_y, pos, ori)
+    p.resetBasePositionAndOrientation(id_z, pos, ori)
+
+
+
 ########################################################################################
-def draw_coordinate_frame(pos, orn, length=0.25):
+def draw_coordinate_frame(pos, orn, length=1.0):
     """
     Dessine un repère 3D (X, Y, Z) à une position et orientation données.
     
@@ -126,9 +154,9 @@ def draw_coordinate_frame(pos, orn, length=0.25):
     pos_np = np.array(pos)
     
     # Tracer les axes avec des couleurs différentes (R, G, B)
-    line_id_x = p.addUserDebugLine(pos_np, axis_x, lineColorRGB=[1, 0, 0], lineWidth=4) # Rouge pour X
-    line_id_y = p.addUserDebugLine(pos_np, axis_y, lineColorRGB=[0, 1, 0], lineWidth=4) # Vert pour Y
-    line_id_z = p.addUserDebugLine(pos_np, axis_z, lineColorRGB=[0, 0, 1], lineWidth=4) # Bleu pour Z
+    line_id_x = p.addUserDebugLine(pos_np, axis_x, lineColorRGB=[1, 0, 0], lineWidth=2) # Rouge pour X
+    line_id_y = p.addUserDebugLine(pos_np, axis_y, lineColorRGB=[0, 1, 0], lineWidth=2) # Vert pour Y
+    line_id_z = p.addUserDebugLine(pos_np, axis_z, lineColorRGB=[0, 0, 1], lineWidth=2) # Bleu pour Z
     
     return [line_id_x, line_id_y, line_id_z]
 
@@ -151,7 +179,7 @@ def draw_coordinate_frame(pos, orn, length=0.25):
 # # ... boucle de simulation p.stepSimulation()
 
 ###############################################################################
-def update_joint_frame(robotId, jointIndex, line_ids, length=0.1):
+def update_joint_frame(robotId, jointIndex, line_ids, length=0.2):
     """
     Supprime le repère précédent et dessine un nouveau repère sur le joint spécifié.
     
@@ -185,8 +213,61 @@ def update_joint_frame(robotId, jointIndex, line_ids, length=0.1):
     axis_z = pos_np + rot_matrix @ (np.array([0, 0, 1]) * length)
     
     # Tracer les axes
-    line_id_x = p.addUserDebugLine(pos_np, axis_x, lineColorRGB=[1, 0, 0], lineWidth=2, lifeTime=0)
-    line_id_y = p.addUserDebugLine(pos_np, axis_y, lineColorRGB=[0, 1, 0], lineWidth=2, lifeTime=0)
-    line_id_z = p.addUserDebugLine(pos_np, axis_z, lineColorRGB=[0, 0, 1], lineWidth=2, lifeTime=0)
+    line_id_x = p.addUserDebugLine(pos_np, axis_x, lineColorRGB=[1, 0, 0], lineWidth=3, lifeTime=0)
+    line_id_y = p.addUserDebugLine(pos_np, axis_y, lineColorRGB=[0, 1, 0], lineWidth=3, lifeTime=0)
+    line_id_z = p.addUserDebugLine(pos_np, axis_z, lineColorRGB=[0, 0, 1], lineWidth=3, lifeTime=0)
     
     return [line_id_x, line_id_y, line_id_z]
+
+##################################################################################
+def create_coordinate_frame(length=1., radius=0.002, base_position=[0, 0, 0], base_orientation=[0, 0, 0, 1]):
+    """
+    Crée un repère visuel (X=Rouge, Y=Vert, Z=Bleu) composé de cylindres 3D.
+    """
+    # 1. Axe X (Rouge) : orienté le long de X -> rotation de +90° autour de l'axe Y
+    ori_x = p.getQuaternionFromEuler([0, math.pi / 2, 0])
+    vis_x = p.createVisualShape(
+        shapeType=p.GEOM_CYLINDER,
+        radius=radius,
+        length=length,
+        rgbaColor=[1, 0, 0, 1],
+        visualFramePosition=[length / 2, 0, 0],  # Centrer l'axe à partir de l'origine
+        visualFrameOrientation=ori_x
+    )
+
+    # 2. Axe Y (Vert) : orienté le long de Y -> rotation de -90° autour de l'axe X
+    ori_y = p.getQuaternionFromEuler([-math.pi / 2, 0, 0])
+    vis_y = p.createVisualShape(
+        shapeType=p.GEOM_CYLINDER,
+        radius=radius,
+        length=length,
+        rgbaColor=[0, 1, 0, 1],
+        visualFramePosition=[0, length / 2, 0],
+        visualFrameOrientation=ori_y
+    )
+
+    # 3. Axe Z (Bleu) : déjà aligné sur l'axe Z par défaut
+    vis_z = p.createVisualShape(
+        shapeType=p.GEOM_CYLINDER,
+        radius=radius,
+        length=length,
+        rgbaColor=[0, 0, 1, 1],
+        visualFramePosition=[0, 0, length / 2]
+    )
+
+    # Création du multi-corps regroupant les 3 axes sans collision
+    frame_id = p.createMultiBody(
+        baseMass=0,
+        baseVisualShapeIndex=-1,  # Pas de visuel global, on utilise les liens ou multi-visuels si supporté, 
+        # ou plus simple : créer 3 objets distincts ou un lien composite.
+    )
+    
+    # Méthode simple : créer 3 corps distincts liés à la même position
+    id_x = p.createMultiBody(baseMass=0, baseVisualShapeIndex=vis_x, basePosition=base_position, baseOrientation=base_orientation)
+    id_y = p.createMultiBody(baseMass=0, baseVisualShapeIndex=vis_y, basePosition=base_position, baseOrientation=base_orientation)
+    id_z = p.createMultiBody(baseMass=0, baseVisualShapeIndex=vis_z, basePosition=base_position, baseOrientation=base_orientation)
+    
+    return [id_x, id_y, id_z]
+
+# Exemple d'utilisation :
+# create_coordinate_frame(length=0.1, radius=0.003, base_position=[0, 0, 0.5])
