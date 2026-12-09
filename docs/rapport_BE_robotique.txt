@@ -1,0 +1,24 @@
+
+
+FAIT:
+
+ABDELHAFIDH & MAYA:
+
+- MDG: on as calculer chaque matrice de rotation T(i,i+1) manuellement en foncti on du qfig et on la comparé avec le resultat obtenue par la fonction mgd() de pybullet
+- JACOBIENNE: la fonction MGD nous donne T06 et pour chaque T0i on extrait les Zi et les O0_Oi quon as utiliser pour remplire la matrice jacobienne
+- JACOBIENNE ANALYTIQUE: etant donnée que le repere o6 cest le meme que le repére outil (comme on as pas d'outil) la JACOBIENNE ANALYTIQUE est pareille que la JACOBIENNE
+- MDD: on utilise la JACOBIENNE quon multiplie par q_point pour avoir x_point
+- TEST MDD: on calcule la jacobienne avec la fonction calculateJacobian() de pybullet quon multiplie par q_point et on compare les deux
+- MGI: avec la fonction  T06_to_x(T06) on as la position et lorientation (RPY) et on utilise la fonction calculateInverseKinematics() avec des quaternion a partir du x avec p.getQuaternionFromEuler() de pybullet
+
+
+
+AURORE & NYAINA
+
+
+
+
+
+
+Note:
+- on doit séparer les sredes du simulateur et du programme (MGD MDD traj ...etc) avec pybullet

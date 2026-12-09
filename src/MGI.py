@@ -46,10 +46,10 @@ def MGI(robot, x_cible):
 
 
 if __name__ == "__main__":
-    p.connect(p.DIRECT)  # Remplace par p.GUI si tu veux voir le robot en 3D
+    p.connect(p.DIRECT)
     robot = p.loadURDF(URDF_PATH, useFixedBase=True)
 
-    # 1. On part d'une config connue pour obtenir une cible x atteignable
+    # On part d'une config connue pour obtenir une cible x atteignable
     q_test = [0.3, -1.0, 0.8, 0.2, 0.5, -0.2]
     _, T06, _, _ = MGD(q_test)
     
