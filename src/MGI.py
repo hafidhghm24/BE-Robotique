@@ -36,6 +36,7 @@ def T06_to_x(T06):
 def MGI(robot, x_cible):
     pos = x_cible[:3]
     quat = p.getQuaternionFromEuler(x_cible[3:])
+    print(f"quat = {quat}")
     q_urdf = list(p.calculateInverseKinematics(
         robot, 6, pos, quat,
         maxNumIterations=500,
@@ -72,7 +73,7 @@ if __name__ == "__main__":
     print("x_cible:", np.round(x_cible, 4))
     print("x_verif:", np.round(x_verif, 4))
     print("Erreur:", np.max(np.abs(x_cible - x_verif)))
-
+    
     # Si tu passes en p.GUI, décommente la ligne ci-dessous pour garder la fenêtre ouverte :
     # input("Appuie sur Entrée pour fermer...")
     if p.isConnected():

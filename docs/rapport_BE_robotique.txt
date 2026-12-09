@@ -11,9 +11,8 @@ ABDELHAFIDH & MAYA:
 - TEST MDD: on calcule la jacobienne avec la fonction calculateJacobian() de pybullet quon multiplie par q_point et on compare les deux
 - MGI: avec la fonction  T06_to_x(T06) on as la position et lorientation (RPY) et on utilise la fonction calculateInverseKinematics() avec des quaternion a partir du x avec p.getQuaternionFromEuler() de pybullet
 
-
-
 AURORE & NYAINA
+
 
 
 
