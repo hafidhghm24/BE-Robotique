@@ -202,21 +202,24 @@ def menu():
     print("Courbes de positions : x(t),y(t),z(t)")
     plt.title("Courbe de Position")
     plt.xlabel("t")
-    plt.plot(pos)
+    plt.plot(pos, label=["x", "y", "z"])
+    plt.legend()
     plt.show()
     plt.close()
 
     print("Courbes de vitesses : ẋ(t),ẏ(t),ż(t)")
     plt.title("Courbe de Vitesse")
     plt.xlabel("t")
-    plt.plot(vit)
+    plt.plot(vit, label=["ẋ", "ẏ", "ż"])
+    plt.legend()
     plt.show()
     plt.close()
 
     print("Courbes d'accélerations :  x¨(t),y¨(t),z¨(t)")
     plt.title("Courbe d'Accéleration")
     plt.xlabel("t")
-    plt.plot(acc)
+    plt.plot(acc, label=["ẍ", "ÿ", "z̈"])
+    plt.legend()
     plt.show()
     plt.close()
 
@@ -306,3 +309,7 @@ def menu():
 
 if __name__ == "__main__":
     menu()
+
+
+#(done) A = 0.25 0.02 0.85 | B = 0.55 0.02 0.85 | VA=VB=KA=KB = 0 0 0 | T = 2 | Te = 0.01
+#(done) A = 0.30 0.02 0.95 | B = 0.50 0.02 0.75 | VA = 0.15 0 0 | VB = 0 0 -0.15 | KA = 0.3 0 0 | KB = 0 0 0.3 | T = 2 | Te = 0.01
