@@ -4,13 +4,17 @@ import numpy as np
 import pybullet as p
 import matplotlib.pyplot as plt
 import ConfigConvert
+import sys
 import time
+SRC_DIR = os.path.dirname(os.path.abspath(__file__))
+URDF_PATH = os.path.join(SRC_DIR, "..", "tools", "staubli", "staubli_tx60_support", "urdf", "tx60l.urdf")
+sys.path.append(os.path.join(SRC_DIR, "..", "tools"))
+import control
+import affiche
 
 pi2 = np.pi / 2
 pi = np.pi
 
-SRC_DIR = os.path.dirname(os.path.abspath(__file__))
-URDF_PATH = os.path.join(SRC_DIR, "..", "tools", "staubli", "staubli_tx60_support", "urdf", "tx60l.urdf")
 '''
 nja=nj-3
 control_joints = list(range(0, nja))
@@ -279,11 +283,23 @@ def menu():
     #Simulation
 
     print("Déplacement du robot du point A vers le point B")
-'''
+    '''
     for val in pos:
         qinv = TrajCompAff(robot, val, [0,0,0,1], control_joints, frame_ee)
         control.PositionAffiche(robot, control_joints, qinv, frame_ee)
-'''
+    '''
+
+    id_x, id_y, id_z = affiche.creation_repere(robot, 6)
+    for j in range(6):
+        p.resetJointState(robot, j, q[0][j])
+    for qi in q:
+        p.setJointMotorControlArray(robot, range(6), p.POSITION_CONTROL, targetPositions=qi)
+        p.stepSimulation()
+        affiche.update_repere_outil(robot, 6, id_x, id_y, id_z)
+        time.sleep(Te)
+    pos_ee, vel_ee = control.get_ee_state(robot, 6)
+    print("Position finale PyBullet :", np.round(pos_ee, 4))
+
     if p.isConnected():
         p.disconnect()
 
